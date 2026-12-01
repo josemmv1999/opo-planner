@@ -194,6 +194,14 @@ const MIGRATIONS = [
   )`,
   `ALTER TABLE sessions ADD COLUMN last_used_at TEXT;
   UPDATE sessions SET last_used_at = created_at`,
+  `CREATE TABLE password_resets (
+    token_hash TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    created_by INTEGER REFERENCES users (id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at TEXT NOT NULL,
+    used_at TEXT
+  )`,
 ];
 
 const migrate = (database: DatabaseSync): void => {
