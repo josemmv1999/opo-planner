@@ -4,7 +4,9 @@ import type { AddressInfo } from 'node:net';
 import { after, before, test } from 'node:test';
 import { createApp } from '../app.ts';
 import { openDatabase } from '../database.ts';
+import { createInvite } from '../testing.ts';
 
+const database = openDatabase(':memory:');
 let server: Server;
 let baseUrl: string;
 
@@ -18,7 +20,7 @@ const post = (path: string, body: object): Promise<Response> =>
 const ana = { name: 'Ana', surname: 'López', email: 'ana@example.com', password: 'secret123' };
 
 before(() => {
-  server = createApp(openDatabase(':memory:')).listen(0);
+  server = createApp(database).listen(0);
   baseUrl = `http://localhost:${(server.address() as AddressInfo).port}`;
 });
 
@@ -38,7 +40,8 @@ test('registers a user and starts a session', async () => {
 });
 
 test('rejects a repeated email and missing fields', async () => {
-  assert.equal((await post('/register', { ...ana, email: 'ANA@example.com' })).status, 409);
+  const repeated = { ...ana, email: 'ANA@example.com', inviteCode: createInvite(database) };
+  assert.equal((await post('/register', repeated)).status, 409);
   assert.equal((await post('/register', { ...ana, name: ' ' })).status, 400);
 });
 

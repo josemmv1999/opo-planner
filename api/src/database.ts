@@ -184,6 +184,14 @@ const MIGRATIONS = [
   `CREATE INDEX material_annotations_user_material ON material_annotations (user_id, material_id)`,
   `ALTER TABLE annotations ADD COLUMN width REAL`,
   `ALTER TABLE material_annotations ADD COLUMN width REAL`,
+  `CREATE TABLE invites (
+    code TEXT PRIMARY KEY,
+    created_by INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at TEXT NOT NULL,
+    used_by INTEGER REFERENCES users (id) ON DELETE SET NULL,
+    used_at TEXT
+  )`,
 ];
 
 const migrate = (database: DatabaseSync): void => {

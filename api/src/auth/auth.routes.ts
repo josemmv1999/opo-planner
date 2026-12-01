@@ -13,6 +13,33 @@ export const authRoutes = (database: DatabaseSync): Router => {
   );
   const insertSession = database.prepare('INSERT INTO sessions (token, user_id) VALUES (?, ?)');
   const deleteSession = database.prepare('DELETE FROM sessions WHERE token = ?');
+  const findAnyUser = database.prepare('SELECT 1 FROM users LIMIT 1');
+  const findInvite = database.prepare(
+    'SELECT 1 FROM invites WHERE code = ? AND used_at IS NULL AND expires_at > ?',
+  );
+  const useInvite = database.prepare(
+    `UPDATE invites SET used_by = ?, used_at = ?
+      WHERE code = ? AND used_at IS NULL AND expires_at > ?`,
+  );
+
+  // The first user of an empty database registers without an invite.
+  const canRegister = (code: string): boolean =>
+    !findAnyUser.get() || !!findInvite.get(code, new Date().toISOString());
+
+  const createInvitedUser = (code: string, values: string[]): UserRow | null => {
+    database.exec('BEGIN');
+    try {
+      const needsInvite = !!findAnyUser.get();
+      const user = insertUser.get(...values) as unknown as UserRow;
+      const now = new Date().toISOString();
+      const isAllowed = !needsInvite || useInvite.run(user.id, now, code, now).changes > 0;
+      database.exec(isAllowed ? 'COMMIT' : 'ROLLBACK');
+      return isAllowed ? user : null;
+    } catch (error) {
+      database.exec('ROLLBACK');
+      throw error;
+    }
+  };
 
   const startSession = (res: Response, user: UserRow): void => {
     const token = randomBytes(32).toString('hex');
@@ -22,15 +49,15 @@ export const authRoutes = (database: DatabaseSync): Router => {
 
   return Router()
     .post('/register', async (req, res) => {
-      const { name, surname, email, password } = req.body ?? {};
+      const { name, surname, email, password, inviteCode } = req.body ?? {};
       if (!isFilled(name, surname, email, password)) return void res.sendStatus(400);
+      const code = typeof inviteCode === 'string' ? inviteCode : '';
+      if (!canRegister(code)) return void res.sendStatus(403);
       if (findUser.get(email)) return void res.sendStatus(409);
-      const user = insertUser.get(
-        name,
-        surname,
-        email,
-        await hashPassword(password),
-      ) as unknown as UserRow;
+      const passwordHash = await hashPassword(password);
+      if (findUser.get(email)) return void res.sendStatus(409);
+      const user = createInvitedUser(code, [name, surname, email, passwordHash]);
+      if (!user) return void res.sendStatus(403);
       startSession(res, user);
       res.status(201).json(toUser(user));
     })
