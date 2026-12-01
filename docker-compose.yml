@@ -1,0 +1,10 @@
+services:
+  opo-planner:
+    build: .
+    image: opo-planner:latest
+    container_name: opo-planner
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"   # only reachable from the host (e.g. Tailscale Serve/Funnel)
+    volumes:
+      - ./data:/data
