@@ -30,11 +30,11 @@ export const createInvite = (
   return code;
 };
 
-export const startTestServer = (): TestServer => {
+// Tests sign up many users, so the rate limit is out of the way unless a test sets it.
+export const startTestServer = ({ authLimit = 1000 } = {}): TestServer => {
   const database = openDatabase(':memory:');
-  const server = createApp(database, undefined, mkdtempSync(join(tmpdir(), 'opo-uploads-'))).listen(
-    0,
-  );
+  const uploadsDir = mkdtempSync(join(tmpdir(), 'opo-uploads-'));
+  const server = createApp(database, undefined, uploadsDir, { authLimit }).listen(0);
   after(() => server.close());
   const baseUrl = `http://localhost:${(server.address() as AddressInfo).port}`;
 

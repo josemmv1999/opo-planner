@@ -3,6 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import express from 'express';
 import { accountRoutes } from './auth/account.routes.ts';
 import { adminInvitesRoutes } from './auth/admin-invites.routes.ts';
+import { AUTH_LIMIT } from './auth/auth-limiter.ts';
 import { authRoutes } from './auth/auth.routes.ts';
 import { adminExamsRoutes } from './exams/admin-exams.routes.ts';
 import { adminQuestionsRoutes } from './exams/admin-questions.routes.ts';
@@ -22,13 +23,23 @@ import { adminMaterialsRoutes } from './materials/admin-materials.routes.ts';
 import { materialAnnotationsRoutes } from './materials/material-annotations.routes.ts';
 import { materialsRoutes } from './materials/materials.routes.ts';
 
-export const createApp = (database: DatabaseSync, webDir?: string, uploadsDir = UPLOADS_DIR) => {
+// TRUST_PROXY is a hop count, a boolean or an Express address list.
+const toTrustProxy = (value: string): boolean | number | string =>
+  value === 'true' || value === 'false' ? value === 'true' : Number(value) || value;
+
+export const createApp = (
+  database: DatabaseSync,
+  webDir?: string,
+  uploadsDir = UPLOADS_DIR,
+  { authLimit = AUTH_LIMIT }: { authLimit?: number } = {},
+) => {
   const app = express();
+  if (process.env.TRUST_PROXY) app.set('trust proxy', toTrustProxy(process.env.TRUST_PROXY));
   app.use(express.json({ limit: '5mb' }));
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
-  app.use('/api/auth', authRoutes(database));
+  app.use('/api/auth', authRoutes(database, authLimit));
   app.use('/api/account', accountRoutes(database));
   app.use('/api/admin/invites', adminInvitesRoutes(database));
   app.use('/api/admin/exams', adminExamsRoutes(database));

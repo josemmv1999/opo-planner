@@ -192,6 +192,8 @@ const MIGRATIONS = [
     used_by INTEGER REFERENCES users (id) ON DELETE SET NULL,
     used_at TEXT
   )`,
+  `ALTER TABLE sessions ADD COLUMN last_used_at TEXT;
+  UPDATE sessions SET last_used_at = created_at`,
 ];
 
 const migrate = (database: DatabaseSync): void => {
