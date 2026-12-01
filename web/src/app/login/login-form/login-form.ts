@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Credentials } from '../../../common/models/credentials.model';
@@ -32,6 +32,16 @@ import { PasswordInput } from '../../../common/components/password-input/passwor
       <button app-button type="submit" class="w-100" [isLoading]="isLoggingIn()">
         {{ 'login.submit' | translate }}
       </button>
+      <button
+        type="button"
+        class="btn btn-link align-self-center p-0"
+        [attr.aria-expanded]="isHelpVisible()"
+        (click)="isHelpVisible.set(!isHelpVisible())">
+        {{ 'login.forgotPassword' | translate }}
+      </button>
+      @if (isHelpVisible()) {
+        <p class="text-center mb-0" role="status">{{ 'login.forgotPasswordHelp' | translate }}</p>
+      }
     </form>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,6 +54,7 @@ export class LoginForm {
   readonly submitted = output<Credentials>();
 
   protected readonly errorKey = validationErrorKey;
+  protected readonly isHelpVisible = signal(false);
   protected readonly form = this.#fb.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', Validators.required],

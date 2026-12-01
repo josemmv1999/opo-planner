@@ -15,6 +15,8 @@ import { READ_PDF_TEXT } from '../../common/utils/read-pdf-text';
 import { ExamService } from '../services/exam.service';
 import { SyllabusService } from '../services/syllabus.service';
 import { InviteService } from '../services/invite.service';
+import { AdminUserService } from '../services/admin-user.service';
+import { AdminUser, PasswordResetLink } from '../../common/models/admin-user.model';
 import { Invite } from '../../common/models/invite.model';
 import { SyllabusBlock } from '../../common/models/syllabus.model';
 
@@ -35,7 +37,13 @@ interface AdminState {
   isCreatingInvite: boolean;
   createdInviteCode: string | null;
   revokingInviteCode: string | null;
+  users: AdminUser[];
+  isLoadingUsers: boolean;
+  creatingResetUserId: number | null;
+  passwordReset: (PasswordResetLink & { userId: number }) | null;
   error:
+    | 'loadingUsers'
+    | 'creatingReset'
     | 'reading'
     | 'importing'
     | 'loadingImported'
@@ -65,6 +73,10 @@ export const AdminStore = signalStore(
     isCreatingInvite: false,
     createdInviteCode: null,
     revokingInviteCode: null,
+    users: [],
+    isLoadingUsers: false,
+    creatingResetUserId: null,
+    passwordReset: null,
     error: null,
   }),
   withComputed(({ parsedExam, importedExams, examToDeleteId }) => ({
@@ -86,6 +98,7 @@ export const AdminStore = signalStore(
       examService = inject(ExamService),
       syllabusService = inject(SyllabusService),
       inviteService = inject(InviteService),
+      adminUserService = inject(AdminUserService),
       notificationService = inject(NotificationService),
       readPdfText = inject(READ_PDF_TEXT),
     ) => ({
@@ -248,6 +261,39 @@ export const AdminStore = signalStore(
                   })),
                 error: () =>
                   patchState(store, { revokingInviteCode: null, error: 'revokingInvite' }),
+              }),
+            ),
+          ),
+        ),
+      ),
+      loadUsers: rxMethod<void>(
+        pipe(
+          tap(() => patchState(store, { isLoadingUsers: true, error: null })),
+          switchMap(() =>
+            adminUserService.getUsers().pipe(
+              tapResponse({
+                next: (users) => patchState(store, { users, isLoadingUsers: false }),
+                error: () => patchState(store, { isLoadingUsers: false, error: 'loadingUsers' }),
+              }),
+            ),
+          ),
+        ),
+      ),
+      createPasswordReset: rxMethod<number>(
+        pipe(
+          tap((userId) =>
+            patchState(store, { creatingResetUserId: userId, passwordReset: null, error: null }),
+          ),
+          switchMap((userId) =>
+            adminUserService.createPasswordReset(userId).pipe(
+              tapResponse({
+                next: (reset) =>
+                  patchState(store, {
+                    passwordReset: { ...reset, userId },
+                    creatingResetUserId: null,
+                  }),
+                error: () =>
+                  patchState(store, { creatingResetUserId: null, error: 'creatingReset' }),
               }),
             ),
           ),

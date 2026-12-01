@@ -6,6 +6,16 @@ import { AuthLayoutComponent } from './auth-layout/auth-layout';
 
 export const routes: Routes = [
   {
+    path: 'reset-password',
+    component: AuthLayoutComponent,
+    children: [
+      {
+        path: '',
+        loadComponent: () => import('./reset-password/reset-password').then((m) => m.ResetPassword),
+      },
+    ],
+  },
+  {
     path: '',
     component: AuthLayoutComponent,
     canActivate: [guestGuard],

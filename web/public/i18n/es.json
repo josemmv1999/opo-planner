@@ -75,13 +75,25 @@
       "seeSyllabus": "Ver temario"
     }
   },
+  "resetPassword": {
+    "title": "Restablecer contraseña",
+    "password": "Contraseña nueva",
+    "repeatedPassword": "Repite la contraseña nueva",
+    "submit": "Guardar contraseña",
+    "success": "Contraseña cambiada. Ya puedes iniciar sesión.",
+    "invalidLink": "El enlace no es válido o ha caducado. Pide uno nuevo.",
+    "error": "No hemos podido cambiar la contraseña. Inténtalo de nuevo.",
+    "goToLogin": "Ir a iniciar sesión"
+  },
   "login": {
     "title": "Iniciar sesión",
     "email": "Email",
     "emailPlaceholder": "tu@email.com",
     "password": "Contraseña",
     "submit": "Entrar",
-    "error": "Usuario o contraseña incorrectos"
+    "error": "Usuario o contraseña incorrectos",
+    "forgotPassword": "¿Has olvidado la contraseña?",
+    "forgotPasswordHelp": "Pídele a un administrador un enlace para restablecerla."
   },
   "nav": {
     "home": "Inicio",
@@ -140,6 +152,18 @@
       "deleteTitle": "Borrar examen importado",
       "deleteMessage": "Se borrará «{{name}}» y dejará de aparecer en Exámenes.",
       "deleted": "Examen borrado."
+    },
+    "users": {
+      "title": "Usuarios",
+      "hint": "Genera un enlace de un solo uso, válido durante una hora, y envíaselo a la persona.",
+      "loading": "Cargando usuarios",
+      "loadError": "No se han podido cargar los usuarios.",
+      "admin": "Admin",
+      "meta": "{{email}} · alta el {{date}}",
+      "createReset": "Generar enlace de restablecimiento",
+      "resetLink": "Enlace de restablecimiento",
+      "resetExpires": "Caduca a las {{time}}",
+      "resetError": "No se ha podido generar el enlace."
     },
     "invites": {
       "title": "Invitaciones",
@@ -213,6 +237,7 @@
   "validation": {
     "required": "Este campo es obligatorio",
     "email": "Introduce un email válido",
+    "passwordMismatch": "Las contraseñas no coinciden",
     "password": "Mínimo 8 caracteres, con una mayúscula, una minúscula y un número",
     "maxlength": "Es demasiado largo",
     "timeRange": "La hora de fin tiene que ser posterior a la de inicio."

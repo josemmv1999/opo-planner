@@ -7,6 +7,7 @@ import { READ_PDF_TEXT } from '../../common/utils/read-pdf-text';
 import { ExamService } from '../services/exam.service';
 import { SyllabusService } from '../services/syllabus.service';
 import { InviteService } from '../services/invite.service';
+import { AdminUserService } from '../services/admin-user.service';
 import { AdminStore } from './admin.store';
 
 const QUESTIONNAIRE = `PRIMERA PARTE
@@ -37,6 +38,8 @@ const invite = (code: string): Invite => ({
 });
 const getInvites = vi.fn(() => of([invite('new'), invite('old')]));
 const revokeInvite = vi.fn(() => of(undefined));
+
+const createPasswordReset = vi.fn(() => of({ token: 'token', expiresAt: '' }));
 
 describe('AdminStore', () => {
   let store: InstanceType<typeof AdminStore>;
@@ -83,6 +86,10 @@ describe('AdminStore', () => {
             createInvite: () => of({ code: 'new', expiresAt: '' }),
             revokeInvite,
           },
+        },
+        {
+          provide: AdminUserService,
+          useValue: { getUsers: () => of([]), createPasswordReset },
         },
         { provide: SyllabusService, useValue: { getBlocks: () => of([]) } },
         { provide: NotificationService, useValue: { success: vi.fn() } },
@@ -164,5 +171,12 @@ describe('AdminStore', () => {
     expect(revokeInvite).toHaveBeenCalledWith('new');
     expect(store.invites().map(({ code }) => code)).toEqual(['old']);
     expect(store.createdInviteCode()).toBeNull();
+  });
+
+  it('keeps the reset link of the chosen user', () => {
+    store.createPasswordReset(7);
+    expect(createPasswordReset).toHaveBeenCalledWith(7);
+    expect(store.passwordReset()).toEqual({ userId: 7, token: 'token', expiresAt: '' });
+    expect(store.creatingResetUserId()).toBeNull();
   });
 });
