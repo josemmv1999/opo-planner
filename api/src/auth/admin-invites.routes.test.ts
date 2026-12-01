@@ -7,7 +7,7 @@ const { database, request, signUp } = startTestServer();
 const register = (email: string, inviteCode?: string) =>
   request('/api/auth/register', {
     method: 'POST',
-    body: JSON.stringify({ name: 'Eva', surname: 'Gil', email, password: 'secret123', inviteCode }),
+    body: JSON.stringify({ name: 'Eva', surname: 'Gil', email, password: 'Secret123', inviteCode }),
   });
 
 const createdInvite = async (cookie: string) =>

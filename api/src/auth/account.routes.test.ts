@@ -32,17 +32,17 @@ test('updates the profile unless the email belongs to someone else', async () =>
 test('changes the password only with the current one', async () => {
   const cookie = await signUp('eva@example.com');
   assert.equal(
-    (await put('/password', cookie, { currentPassword: 'wrong', newPassword: 'new123' })).status,
+    (await put('/password', cookie, { currentPassword: 'wrong', newPassword: 'Newpass123' })).status,
     403,
   );
   assert.equal(
-    (await put('/password', cookie, { currentPassword: 'secret123', newPassword: 'new123' }))
+    (await put('/password', cookie, { currentPassword: 'Secret123', newPassword: 'Newpass123' }))
       .status,
     204,
   );
   const login = await request('/api/auth/login', {
     method: 'POST',
-    body: JSON.stringify({ email: 'eva@example.com', password: 'new123' }),
+    body: JSON.stringify({ email: 'eva@example.com', password: 'Newpass123' }),
   });
   assert.equal(login.status, 200);
 });

@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { Router, type Response } from 'express';
 import { hashPassword, verifyPassword } from '../password.ts';
-import { isFilled } from '../validation.ts';
+import { isFilled, isStrongPassword } from '../validation.ts';
 import { AUTH_LIMIT, createAuthLimiter } from './auth-limiter.ts';
 import {
   requireUser,
@@ -58,7 +58,8 @@ export const authRoutes = (database: DatabaseSync, authLimit = AUTH_LIMIT): Rout
   return Router()
     .post('/register', createAuthLimiter(authLimit), async (req, res) => {
       const { name, surname, email, password, inviteCode } = req.body ?? {};
-      if (!isFilled(name, surname, email, password)) return void res.sendStatus(400);
+      if (!isFilled(name, surname, email, password) || !isStrongPassword(password))
+        return void res.sendStatus(400);
       const code = typeof inviteCode === 'string' ? inviteCode : '';
       if (!canRegister(code)) return void res.sendStatus(403);
       if (findUser.get(email)) return void res.sendStatus(409);
