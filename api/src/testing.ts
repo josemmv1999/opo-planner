@@ -54,7 +54,7 @@ export const startTestServer = ({ authLimit = 1000 } = {}): TestServer => {
       name: 'Test',
       surname: 'User',
       email,
-      password: 'secret123',
+      password: 'Secret123',
       inviteCode: createInvite(database),
     });
     const response = await request('/api/auth/register', { method: 'POST', body });

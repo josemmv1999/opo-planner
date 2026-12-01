@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { Router } from 'express';
 import { hashPassword, verifyPassword } from '../password.ts';
-import { isFilled } from '../validation.ts';
+import { isFilled, isStrongPassword } from '../validation.ts';
 import {
   requireUser,
   SESSION_COOKIE,
@@ -78,7 +78,8 @@ export const accountRoutes = (database: DatabaseSync): Router => {
     })
     .put('/password', async (req, res: AuthenticatedResponse) => {
       const { currentPassword, newPassword } = req.body ?? {};
-      if (!isFilled(currentPassword, newPassword)) return void res.sendStatus(400);
+      if (!isFilled(currentPassword, newPassword) || !isStrongPassword(newPassword))
+        return void res.sendStatus(400);
       if (!(await verifyPassword(currentPassword, res.locals.user.password_hash)))
         return void res.sendStatus(403);
       updatePassword.run(await hashPassword(newPassword), res.locals.user.id);

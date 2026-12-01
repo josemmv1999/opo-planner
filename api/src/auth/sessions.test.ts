@@ -8,7 +8,7 @@ const { database, request, signUp } = startTestServer();
 const logIn = (email: string) =>
   request('/api/auth/login', {
     method: 'POST',
-    body: JSON.stringify({ email, password: 'secret123' }),
+    body: JSON.stringify({ email, password: 'Secret123' }),
   });
 
 const cookieOf = (response: Response) => (response.headers.get('set-cookie') ?? '').split(';')[0];
@@ -95,7 +95,7 @@ test('keeps only the current session after changing the password', async () => {
   const response = await request('/api/account/password', {
     method: 'PUT',
     cookie: current,
-    body: JSON.stringify({ currentPassword: 'secret123', newPassword: 'new12345' }),
+    body: JSON.stringify({ currentPassword: 'Secret123', newPassword: 'Newpass123' }),
   });
   assert.equal(response.status, 204);
   assert.equal(await status(current), 200);
