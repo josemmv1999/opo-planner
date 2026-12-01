@@ -6,5 +6,7 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:3000:3000"   # only reachable from the host (e.g. Tailscale Serve/Funnel)
+    environment:
+      TRUST_PROXY: "1"   # one proxy hop (Tailscale), so the rate limit sees the client IP
     volumes:
       - ./data:/data

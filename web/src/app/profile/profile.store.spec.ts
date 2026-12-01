@@ -17,6 +17,7 @@ const CATALOG: OppositionOption[] = [
 describe('ProfileStore', () => {
   let store: InstanceType<typeof ProfileStore>;
   const changePassword = vi.fn(() => of(undefined));
+  const revokeSessions = vi.fn(() => of(undefined));
 
   beforeEach(() => {
     changePassword.mockClear();
@@ -32,7 +33,7 @@ describe('ProfileStore', () => {
             removeOpposition: () => of(['a']),
           },
         },
-        { provide: AccountService, useValue: { changePassword } },
+        { provide: AccountService, useValue: { revokeSessions, changePassword } },
         { provide: NotificationService, useValue: { success: vi.fn() } },
         {
           provide: InterfaceModeService,
@@ -74,5 +75,18 @@ describe('ProfileStore', () => {
     changePassword.mockReturnValueOnce(throwError(() => new Error('wrong')));
     store.changePassword({ currentPassword: 'bad', newPassword: 'New12345' });
     expect(store.error()).toBe('password');
+  });
+
+  it('flags that every session was closed', () => {
+    store.revokeSessions();
+    expect(store.hasRevokedSessions()).toBe(true);
+    expect(store.isRevokingSessions()).toBe(false);
+  });
+
+  it('reports when the sessions cannot be closed', () => {
+    revokeSessions.mockReturnValueOnce(throwError(() => new Error()));
+    store.revokeSessions();
+    expect(store.error()).toBe('revoking');
+    expect(store.hasRevokedSessions()).toBe(false);
   });
 });

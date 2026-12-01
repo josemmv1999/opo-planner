@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { Button } from '../../common/components/button/button';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -154,15 +154,31 @@ import { finalize } from 'rxjs';
           <div class="card-body d-flex flex-column gap-3">
             <h3 class="profile__section mb-0">{{ 'profile.session' | translate }}</h3>
             <p class="text-body-secondary mb-0">{{ 'profile.sessionText' | translate }}</p>
-            <button
-              app-button
-              variant="outline-primary"
-              type="button"
-              class="align-self-start"
-              (click)="logout()"
-              icon="logout">
-              {{ 'appLayout.logout' | translate }}
-            </button>
+            <div class="d-flex flex-wrap gap-2">
+              <button
+                app-button
+                variant="outline-primary"
+                type="button"
+                (click)="logout()"
+                icon="logout">
+                {{ 'appLayout.logout' | translate }}
+              </button>
+              <button
+                app-button
+                variant="outline-danger"
+                type="button"
+                icon="logout"
+                [isLoading]="profile.isRevokingSessions()"
+                [disabled]="profile.isRevokingSessions()"
+                (click)="profile.revokeSessions()">
+                {{ 'profile.logoutAll' | translate }}
+              </button>
+            </div>
+            @if (profile.error() === 'revoking') {
+              <p class="text-danger small fw-bold mb-0" role="alert">
+                {{ 'profile.logoutAllError' | translate }}
+              </p>
+            }
           </div>
         </section>
       </div>
@@ -285,6 +301,7 @@ export class Profile {
 
   constructor() {
     this.profile.loadOppositions();
+    effect(() => this.profile.hasRevokedSessions() && this.#leave());
   }
 
   protected toggleAutomaticMenu(): void {
@@ -296,13 +313,13 @@ export class Profile {
   protected logout(): void {
     this.#accountService
       .logout()
-      .pipe(
-        finalize(() => {
-          this.#session.end();
-          this.#router.navigate(['/login']);
-        }),
-      )
+      .pipe(finalize(() => this.#leave()))
       .subscribe();
+  }
+
+  #leave(): void {
+    this.#session.end();
+    this.#router.navigate(['/login']);
   }
 
   protected removeOpposition(): void {

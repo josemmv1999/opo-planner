@@ -17,7 +17,7 @@ const post = (path: string, body: object): Promise<Response> =>
     body: JSON.stringify(body),
   });
 
-const ana = { name: 'Ana', surname: 'López', email: 'ana@example.com', password: 'secret123' };
+const ana = { name: 'Ana', surname: 'López', email: 'ana@example.com', password: 'Secret123' };
 
 before(() => {
   server = createApp(database).listen(0);

@@ -21,6 +21,10 @@ export class AccountService {
     return this.#http.post<void>('/api/auth/logout', null);
   }
 
+  revokeSessions(): Observable<void> {
+    return this.#http.post<void>('/api/account/sessions/revoke-all', null);
+  }
+
   getCurrentUser(): Observable<User> {
     return this.#http.get<User>('/api/auth/me');
   }
