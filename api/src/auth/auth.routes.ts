@@ -112,7 +112,8 @@ export const authRoutes = (database: DatabaseSync, authLimit = AUTH_LIMIT): Rout
     })
     .post('/reset-password', createAuthLimiter(authLimit), async (req, res) => {
       const { token, password } = req.body ?? {};
-      if (!isFilled(token, password)) return void res.sendStatus(400);
+      if (!isFilled(token, password) || !isStrongPassword(password))
+        return void res.sendStatus(400);
       const tokenHash = hashResetToken(token);
       if (!findPendingReset(tokenHash)) return void res.sendStatus(403);
       const isReset = resetPassword(tokenHash, await hashPassword(password));

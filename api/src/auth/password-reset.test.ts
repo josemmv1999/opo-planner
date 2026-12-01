@@ -36,7 +36,7 @@ test('changes the password once and closes every session', async () => {
   const token = await tokenFor('ana@example.com');
   assert.equal(await reset(token), 204);
   assert.equal((await request('/api/auth/me', { cookie })).status, 401);
-  assert.equal((await logIn('ana@example.com', 'secret123')).status, 401);
+  assert.equal((await logIn('ana@example.com', 'Secret123')).status, 401);
   assert.equal((await logIn('ana@example.com', 'Newpass123')).status, 200);
   assert.equal(await reset(token, 'Another123'), 403);
 });
@@ -50,6 +50,7 @@ test('rejects expired and made up tokens', async () => {
   assert.equal(await reset(token), 403);
   assert.equal(await reset('made-up'), 403);
   assert.equal(await reset(''), 400);
+  assert.equal(await reset(token, 'weak'), 400);
 });
 
 test('keeps only the last link of a user', async () => {
