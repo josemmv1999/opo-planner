@@ -14,6 +14,8 @@ import { parseOfficialExam } from '../../common/utils/parse-official-exam';
 import { READ_PDF_TEXT } from '../../common/utils/read-pdf-text';
 import { ExamService } from '../services/exam.service';
 import { SyllabusService } from '../services/syllabus.service';
+import { InviteService } from '../services/invite.service';
+import { Invite } from '../../common/models/invite.model';
 import { SyllabusBlock } from '../../common/models/syllabus.model';
 
 interface AdminState {
@@ -28,7 +30,21 @@ interface AdminState {
   isDeleting: boolean;
   generatedResult: GeneratedImportResult | null;
   isImportingGenerated: boolean;
-  error: 'reading' | 'importing' | 'loadingImported' | 'deleting' | 'importingGenerated' | null;
+  invites: Invite[];
+  isLoadingInvites: boolean;
+  isCreatingInvite: boolean;
+  createdInviteCode: string | null;
+  revokingInviteCode: string | null;
+  error:
+    | 'reading'
+    | 'importing'
+    | 'loadingImported'
+    | 'deleting'
+    | 'importingGenerated'
+    | 'loadingInvites'
+    | 'creatingInvite'
+    | 'revokingInvite'
+    | null;
 }
 
 export const AdminStore = signalStore(
@@ -44,6 +60,11 @@ export const AdminStore = signalStore(
     isDeleting: false,
     generatedResult: null,
     isImportingGenerated: false,
+    invites: [],
+    isLoadingInvites: false,
+    isCreatingInvite: false,
+    createdInviteCode: null,
+    revokingInviteCode: null,
     error: null,
   }),
   withComputed(({ parsedExam, importedExams, examToDeleteId }) => ({
@@ -64,6 +85,7 @@ export const AdminStore = signalStore(
       store,
       examService = inject(ExamService),
       syllabusService = inject(SyllabusService),
+      inviteService = inject(InviteService),
       notificationService = inject(NotificationService),
       readPdfText = inject(READ_PDF_TEXT),
     ) => ({
@@ -177,6 +199,55 @@ export const AdminStore = signalStore(
                   notificationService.success('admin.imported.deleted');
                 },
                 error: () => patchState(store, { isDeleting: false, error: 'deleting' }),
+              }),
+            ),
+          ),
+        ),
+      ),
+      loadInvites: rxMethod<void>(
+        pipe(
+          tap(() => patchState(store, { isLoadingInvites: true, error: null })),
+          switchMap(() =>
+            inviteService.getInvites().pipe(
+              tapResponse({
+                next: (invites) => patchState(store, { invites, isLoadingInvites: false }),
+                error: () =>
+                  patchState(store, { isLoadingInvites: false, error: 'loadingInvites' }),
+              }),
+            ),
+          ),
+        ),
+      ),
+      createInvite: rxMethod<void>(
+        pipe(
+          tap(() => patchState(store, { isCreatingInvite: true, error: null })),
+          switchMap(() =>
+            inviteService.createInvite().pipe(
+              tap(({ code }) => patchState(store, { createdInviteCode: code })),
+              switchMap(() => inviteService.getInvites()),
+              tapResponse({
+                next: (invites) => patchState(store, { invites, isCreatingInvite: false }),
+                error: () =>
+                  patchState(store, { isCreatingInvite: false, error: 'creatingInvite' }),
+              }),
+            ),
+          ),
+        ),
+      ),
+      revokeInvite: rxMethod<string>(
+        pipe(
+          tap((code) => patchState(store, { revokingInviteCode: code, error: null })),
+          switchMap((code) =>
+            inviteService.revokeInvite(code).pipe(
+              tapResponse({
+                next: () =>
+                  patchState(store, ({ invites, createdInviteCode }) => ({
+                    invites: invites.filter((invite) => invite.code !== code),
+                    createdInviteCode: createdInviteCode === code ? null : createdInviteCode,
+                    revokingInviteCode: null,
+                  })),
+                error: () =>
+                  patchState(store, { revokingInviteCode: null, error: 'revokingInvite' }),
               }),
             ),
           ),

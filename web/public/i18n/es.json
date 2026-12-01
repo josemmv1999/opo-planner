@@ -81,9 +81,7 @@
     "emailPlaceholder": "tu@email.com",
     "password": "Contraseña",
     "submit": "Entrar",
-    "error": "Usuario o contraseña incorrectos",
-    "noAccount": "¿No tienes cuenta?",
-    "goToRegister": "Regístrate"
+    "error": "Usuario o contraseña incorrectos"
   },
   "nav": {
     "home": "Inicio",
@@ -142,6 +140,26 @@
       "deleteTitle": "Borrar examen importado",
       "deleteMessage": "Se borrará «{{name}}» y dejará de aparecer en Exámenes.",
       "deleted": "Examen borrado."
+    },
+    "invites": {
+      "title": "Invitaciones",
+      "hint": "Cada enlace sirve para crear una sola cuenta y caduca a los 7 días.",
+      "generate": "Generar invitación",
+      "link": "Enlace de invitación",
+      "loading": "Cargando invitaciones",
+      "loadError": "No se han podido cargar las invitaciones.",
+      "createError": "No se ha podido generar la invitación.",
+      "revokeError": "No se ha podido revocar la invitación.",
+      "empty": "Todavía no hay invitaciones.",
+      "status": {
+        "pending": "Pendiente",
+        "used": "Usada",
+        "expired": "Caducada"
+      },
+      "meta": "Caduca el {{date}} · creada por {{email}}",
+      "usedBy": "Usada por {{email}}",
+      "usedByDeleted": "Usada por una cuenta que ya no existe",
+      "revoke": "Revocar invitación"
     }
   },
   "notifications": {
@@ -162,7 +180,9 @@
     "error": "Algo no ha salido bien, inténtalo de nuevo en unos minutos",
     "success": "Cuenta creada",
     "hasAccount": "¿Ya tienes cuenta?",
-    "goToLogin": "Inicia sesión"
+    "goToLogin": "Inicia sesión",
+    "inviteOnly": "El registro es solo por invitación. Pide un enlace a un administrador.",
+    "invalidInvite": "La invitación no es válida o ha caducado."
   },
   "trueFalseGame": {
     "title": "Verdadero o falso",
@@ -616,5 +636,9 @@
     "changePassword": "Cambiar contraseña",
     "passwordChanged": "Hemos cambiado tu contraseña.",
     "passwordError": "No hemos podido cambiar la contraseña. Revisa la actual."
+  },
+  "copyLink": {
+    "copy": "Copiar enlace",
+    "copied": "Enlace copiado"
   }
 }

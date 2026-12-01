@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { tapResponse } from '@ngrx/operators';
 import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
@@ -10,7 +11,7 @@ import { NotificationService } from '../../common/services/notification.service'
 interface RegisterState {
   isRegistering: boolean;
   hasRegistered: boolean;
-  error: 'register' | null;
+  error: 'register' | 'invite' | null;
 }
 
 export const RegisterStore = signalStore(
@@ -35,9 +36,15 @@ export const RegisterStore = signalStore(
                   notificationService.success('register.success');
                   patchState(store, { isRegistering: false, hasRegistered: true });
                 },
-                error: () => {
-                  patchState(store, { isRegistering: false, error: 'register' });
-                  notificationService.error('register.error');
+                error: ({ status }: HttpErrorResponse) => {
+                  const isInvalidInvite = status === 403;
+                  patchState(store, {
+                    isRegistering: false,
+                    error: isInvalidInvite ? 'invite' : 'register',
+                  });
+                  notificationService.error(
+                    isInvalidInvite ? 'register.invalidInvite' : 'register.error',
+                  );
                 },
               }),
             ),

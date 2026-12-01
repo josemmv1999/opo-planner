@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Credentials } from '../../../common/models/credentials.model';
 import { InputField } from '../../../common/components/input/input';
@@ -10,7 +9,7 @@ import { PasswordInput } from '../../../common/components/password-input/passwor
 
 @Component({
   selector: 'app-login-form',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, InputField, Button, PasswordInput],
+  imports: [ReactiveFormsModule, TranslatePipe, InputField, Button, PasswordInput],
   template: `
     <h1 class="h3 card-title">{{ 'login.title' | translate }}</h1>
     <form class="d-flex flex-column gap-3" [formGroup]="form" (ngSubmit)="submit()">
@@ -33,10 +32,6 @@ import { PasswordInput } from '../../../common/components/password-input/passwor
       <button app-button type="submit" class="w-100" [isLoading]="isLoggingIn()">
         {{ 'login.submit' | translate }}
       </button>
-      <span class="text-center mb-0">
-        {{ 'login.noAccount' | translate }}
-        <a routerLink="/register">{{ 'login.goToRegister' | translate }}</a>
-      </span>
     </form>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

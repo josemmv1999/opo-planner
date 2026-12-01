@@ -1,9 +1,12 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ConfirmContent } from '../../common/components/confirm-content/confirm-content';
+import { Button } from '../../common/components/button/button';
+import { CopyLink } from '../../common/components/copy-link/copy-link';
 import { Icon } from '../../common/components/icon/icon';
 import { Modal } from '../../common/components/modal/modal';
 import { AdminStore } from './admin.store';
+import { InviteList } from './invite-list/invite-list';
 import { ExamImportForm } from './exam-import-form/exam-import-form';
 import { ExamImportReview } from './exam-import-review/exam-import-review';
 import { GeneratedImportForm } from './generated-import-form/generated-import-form';
@@ -20,6 +23,9 @@ import { ImportedExamList } from './imported-exam-list/imported-exam-list';
     ExamImportReview,
     GeneratedImportForm,
     ImportedExamList,
+    InviteList,
+    CopyLink,
+    Button,
   ],
   providers: [AdminStore],
   template: `
@@ -64,6 +70,53 @@ import { ImportedExamList } from './imported-exam-list/imported-exam-list';
           [hasError]="store.error() === 'importingGenerated'"
           [result]="store.generatedResult()"
           (submitted)="store.importGenerated($event)" />
+      </div>
+    </section>
+
+    <section class="card card--cyan">
+      <div class="card-body d-flex flex-column gap-3">
+        <h2 class="h5 mb-0">{{ 'admin.invites.title' | translate }}</h2>
+        <p class="text-body-secondary mb-0">{{ 'admin.invites.hint' | translate }}</p>
+        <button
+          app-button
+          type="button"
+          class="align-self-start"
+          icon="add"
+          [isLoading]="store.isCreatingInvite()"
+          [disabled]="store.isCreatingInvite()"
+          (click)="store.createInvite()">
+          {{ 'admin.invites.generate' | translate }}
+        </button>
+        @if (inviteLink(); as link) {
+          <app-copy-link [link]="link" [label]="'admin.invites.link' | translate" />
+        }
+        @if (store.error() === 'creatingInvite') {
+          <p class="alert alert-danger mb-0" role="alert">
+            {{ 'admin.invites.createError' | translate }}
+          </p>
+        } @else if (store.error() === 'revokingInvite') {
+          <p class="alert alert-danger mb-0" role="alert">
+            {{ 'admin.invites.revokeError' | translate }}
+          </p>
+        }
+        @if (store.isLoadingInvites()) {
+          <div class="d-flex justify-content-center py-3">
+            <span class="spinner-border text-primary" role="status">
+              <span class="visually-hidden">{{ 'admin.invites.loading' | translate }}</span>
+            </span>
+          </div>
+        } @else if (store.error() === 'loadingInvites') {
+          <p class="alert alert-danger mb-0" role="alert">
+            {{ 'admin.invites.loadError' | translate }}
+          </p>
+        } @else if (store.invites().length) {
+          <app-invite-list
+            [invites]="store.invites()"
+            [revokingCode]="store.revokingInviteCode()"
+            (revoked)="store.revokeInvite($event)" />
+        } @else {
+          <p class="text-body-secondary mb-0">{{ 'admin.invites.empty' | translate }}</p>
+        }
       </div>
     </section>
 
@@ -121,8 +174,13 @@ import { ImportedExamList } from './imported-exam-list/imported-exam-list';
 })
 export class Admin {
   protected readonly store = inject(AdminStore);
+  protected readonly inviteLink = computed(() => {
+    const code = this.store.createdInviteCode();
+    return code && `${location.origin}/register?invite=${code}`;
+  });
 
   constructor() {
     this.store.loadImported();
+    this.store.loadInvites();
   }
 }
