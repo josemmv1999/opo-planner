@@ -25,6 +25,10 @@ export class AccountService {
     return this.#http.post<void>('/api/account/sessions/revoke-all', null);
   }
 
+  resetPassword(token: string, password: string): Observable<void> {
+    return this.#http.post<void>('/api/auth/reset-password', { token, password });
+  }
+
   getCurrentUser(): Observable<User> {
     return this.#http.get<User>('/api/auth/me');
   }

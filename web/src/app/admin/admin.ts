@@ -7,6 +7,7 @@ import { Icon } from '../../common/components/icon/icon';
 import { Modal } from '../../common/components/modal/modal';
 import { AdminStore } from './admin.store';
 import { InviteList } from './invite-list/invite-list';
+import { UserList } from './user-list/user-list';
 import { ExamImportForm } from './exam-import-form/exam-import-form';
 import { ExamImportReview } from './exam-import-review/exam-import-review';
 import { GeneratedImportForm } from './generated-import-form/generated-import-form';
@@ -24,6 +25,7 @@ import { ImportedExamList } from './imported-exam-list/imported-exam-list';
     GeneratedImportForm,
     ImportedExamList,
     InviteList,
+    UserList,
     CopyLink,
     Button,
   ],
@@ -120,6 +122,35 @@ import { ImportedExamList } from './imported-exam-list/imported-exam-list';
       </div>
     </section>
 
+    <section class="card card--yellow">
+      <div class="card-body d-flex flex-column gap-3">
+        <h2 class="h5 mb-0">{{ 'admin.users.title' | translate }}</h2>
+        <p class="text-body-secondary mb-0">{{ 'admin.users.hint' | translate }}</p>
+        @if (store.error() === 'creatingReset') {
+          <p class="alert alert-danger mb-0" role="alert">
+            {{ 'admin.users.resetError' | translate }}
+          </p>
+        }
+        @if (store.isLoadingUsers()) {
+          <div class="d-flex justify-content-center py-3">
+            <span class="spinner-border text-primary" role="status">
+              <span class="visually-hidden">{{ 'admin.users.loading' | translate }}</span>
+            </span>
+          </div>
+        } @else if (store.error() === 'loadingUsers') {
+          <p class="alert alert-danger mb-0" role="alert">
+            {{ 'admin.users.loadError' | translate }}
+          </p>
+        } @else {
+          <app-user-list
+            [users]="store.users()"
+            [creatingUserId]="store.creatingResetUserId()"
+            [reset]="passwordReset()"
+            (resetRequested)="store.createPasswordReset($event)" />
+        }
+      </div>
+    </section>
+
     <section class="card card--teal">
       <div class="card-body d-flex flex-column gap-3">
         <h2 class="h5 mb-0">{{ 'admin.imported.title' | translate }}</h2>
@@ -179,7 +210,13 @@ export class Admin {
     return code && `${location.origin}/register?invite=${code}`;
   });
 
+  protected readonly passwordReset = computed(() => {
+    const reset = this.store.passwordReset();
+    return reset && { ...reset, link: `${location.origin}/reset-password?token=${reset.token}` };
+  });
+
   constructor() {
+    this.store.loadUsers();
     this.store.loadImported();
     this.store.loadInvites();
   }

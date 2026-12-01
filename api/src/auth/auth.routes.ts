@@ -4,6 +4,7 @@ import { Router, type Response } from 'express';
 import { hashPassword, verifyPassword } from '../password.ts';
 import { isFilled, isStrongPassword } from '../validation.ts';
 import { AUTH_LIMIT, createAuthLimiter } from './auth-limiter.ts';
+import { hashResetToken } from './password-reset.ts';
 import {
   requireUser,
   SESSION_COOKIE,
@@ -29,6 +30,36 @@ export const authRoutes = (database: DatabaseSync, authLimit = AUTH_LIMIT): Rout
     `UPDATE invites SET used_by = ?, used_at = ?
       WHERE code = ? AND used_at IS NULL AND expires_at > ?`,
   );
+
+  const findReset = database.prepare(
+    `SELECT user_id FROM password_resets
+      WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?`,
+  );
+  const useReset = database.prepare(
+    'UPDATE password_resets SET used_at = ? WHERE token_hash = ?',
+  );
+  const updatePassword = database.prepare('UPDATE users SET password_hash = ? WHERE id = ?');
+  const deleteUserSessions = database.prepare('DELETE FROM sessions WHERE user_id = ?');
+
+  const findPendingReset = (tokenHash: string) =>
+    findReset.get(tokenHash, new Date().toISOString()) as { user_id: number } | undefined;
+
+  const resetPassword = (tokenHash: string, passwordHash: string): boolean => {
+    database.exec('BEGIN');
+    try {
+      const reset = findPendingReset(tokenHash);
+      if (reset) {
+        updatePassword.run(passwordHash, reset.user_id);
+        useReset.run(new Date().toISOString(), tokenHash);
+        deleteUserSessions.run(reset.user_id);
+      }
+      database.exec('COMMIT');
+      return !!reset;
+    } catch (error) {
+      database.exec('ROLLBACK');
+      throw error;
+    }
+  };
 
   // The first user of an empty database registers without an invite.
   const canRegister = (code: string): boolean =>
@@ -78,6 +109,15 @@ export const authRoutes = (database: DatabaseSync, authLimit = AUTH_LIMIT): Rout
         return void res.sendStatus(401);
       startSession(res, user);
       res.json(toUser(user));
+    })
+    .post('/reset-password', createAuthLimiter(authLimit), async (req, res) => {
+      const { token, password } = req.body ?? {};
+      if (!isFilled(token, password) || !isStrongPassword(password))
+        return void res.sendStatus(400);
+      const tokenHash = hashResetToken(token);
+      if (!findPendingReset(tokenHash)) return void res.sendStatus(403);
+      const isReset = resetPassword(tokenHash, await hashPassword(password));
+      res.sendStatus(isReset ? 204 : 403);
     })
     .get('/me', requireUser(database), (_req, res: AuthenticatedResponse) => {
       res.json(toUser(res.locals.user));
