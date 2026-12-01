@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { mkdtempSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -13,6 +14,21 @@ export interface TestServer {
   request: (path: string, init?: RequestInit & { cookie?: string }) => Promise<Response>;
   signUp: (email: string, options?: { isAdmin?: boolean }) => Promise<string>;
 }
+
+// Returns undefined on an empty database, where registering needs no invite.
+export const createInvite = (
+  database: DatabaseSync,
+  expiresAt = new Date(Date.now() + 60_000).toISOString(),
+): string | undefined => {
+  const creator = database.prepare('SELECT id FROM users LIMIT 1').get() as
+    { id: number } | undefined;
+  if (!creator) return undefined;
+  const code = randomUUID();
+  database
+    .prepare('INSERT INTO invites (code, created_by, expires_at) VALUES (?, ?, ?)')
+    .run(code, creator.id, expiresAt);
+  return code;
+};
 
 export const startTestServer = (): TestServer => {
   const database = openDatabase(':memory:');
@@ -34,7 +50,13 @@ export const startTestServer = (): TestServer => {
     });
 
   const signUp: TestServer['signUp'] = async (email, { isAdmin = false } = {}) => {
-    const body = JSON.stringify({ name: 'Test', surname: 'User', email, password: 'secret123' });
+    const body = JSON.stringify({
+      name: 'Test',
+      surname: 'User',
+      email,
+      password: 'secret123',
+      inviteCode: createInvite(database),
+    });
     const response = await request('/api/auth/register', { method: 'POST', body });
     if (isAdmin) makeAdmin(database, email);
     return (response.headers.get('set-cookie') ?? '').split(';')[0];

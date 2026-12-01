@@ -3,4 +3,5 @@ export interface RegisterData {
   surname: string;
   email: string;
   password: string;
+  inviteCode: string;
 }

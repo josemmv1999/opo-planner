@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import express from 'express';
 import { accountRoutes } from './auth/account.routes.ts';
+import { adminInvitesRoutes } from './auth/admin-invites.routes.ts';
 import { authRoutes } from './auth/auth.routes.ts';
 import { adminExamsRoutes } from './exams/admin-exams.routes.ts';
 import { adminQuestionsRoutes } from './exams/admin-questions.routes.ts';
@@ -29,6 +30,7 @@ export const createApp = (database: DatabaseSync, webDir?: string, uploadsDir = 
   });
   app.use('/api/auth', authRoutes(database));
   app.use('/api/account', accountRoutes(database));
+  app.use('/api/admin/invites', adminInvitesRoutes(database));
   app.use('/api/admin/exams', adminExamsRoutes(database));
   app.use('/api/admin/questions', adminQuestionsRoutes(database));
   app.use('/api/exams', examsRoutes(database));

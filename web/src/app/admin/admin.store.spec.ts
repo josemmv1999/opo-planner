@@ -1,10 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
+import { Invite } from '../../common/models/invite.model';
 import { ParsedQuestion } from '../../common/models/exam-import.model';
 import { NotificationService } from '../../common/services/notification.service';
 import { READ_PDF_TEXT } from '../../common/utils/read-pdf-text';
 import { ExamService } from '../services/exam.service';
 import { SyllabusService } from '../services/syllabus.service';
+import { InviteService } from '../services/invite.service';
 import { AdminStore } from './admin.store';
 
 const QUESTIONNAIRE = `PRIMERA PARTE
@@ -24,6 +26,17 @@ const pdf = (text: string): File => new File([text], 'exam.pdf');
 const importGeneratedQuestions = vi.fn((questions: unknown[]) =>
   of({ imported: questions.length - 1, errors: [{ index: 0, reason: 'duplicate' as const }] }),
 );
+
+const invite = (code: string): Invite => ({
+  code,
+  status: 'pending',
+  createdBy: 'admin@example.com',
+  expiresAt: '',
+  usedBy: null,
+  usedAt: null,
+});
+const getInvites = vi.fn(() => of([invite('new'), invite('old')]));
+const revokeInvite = vi.fn(() => of(undefined));
 
 describe('AdminStore', () => {
   let store: InstanceType<typeof AdminStore>;
@@ -61,6 +74,14 @@ describe('AdminStore', () => {
             deleteImportedExam,
             classifyQuestions,
             importGeneratedQuestions,
+          },
+        },
+        {
+          provide: InviteService,
+          useValue: {
+            getInvites,
+            createInvite: () => of({ code: 'new', expiresAt: '' }),
+            revokeInvite,
           },
         },
         { provide: SyllabusService, useValue: { getBlocks: () => of([]) } },
@@ -128,5 +149,20 @@ describe('AdminStore', () => {
     store.importGenerated([new File(['no es json'], 'mal.json')]);
     await vi.waitFor(() => expect(store.error()).toBe('importingGenerated'));
     expect(store.isImportingGenerated()).toBe(false);
+  });
+
+  it('keeps the new invite to show its link and reloads the list', () => {
+    store.createInvite();
+    expect(store.createdInviteCode()).toBe('new');
+    expect(store.invites().map(({ code }) => code)).toEqual(['new', 'old']);
+    expect(store.isCreatingInvite()).toBe(false);
+  });
+
+  it('removes a revoked invite and hides its link', () => {
+    store.createInvite();
+    store.revokeInvite('new');
+    expect(revokeInvite).toHaveBeenCalledWith('new');
+    expect(store.invites().map(({ code }) => code)).toEqual(['old']);
+    expect(store.createdInviteCode()).toBeNull();
   });
 });

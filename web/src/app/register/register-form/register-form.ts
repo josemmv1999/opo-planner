@@ -42,9 +42,9 @@ import { PasswordInput } from '../../../common/components/password-input/passwor
         [label]="'register.password' | translate"
         [error]="errorKey(form.controls.password) | translate" />
       <!-- TODO: Modularize this part of the code, this can be an standalone component too -->
-      @if (error() === 'register') {
-        <span class="mb-0 text-danger fs-7">
-          {{ 'register.error' | translate }}
+      @if (error(); as error) {
+        <span class="mb-0 text-danger fs-7" role="alert">
+          {{ (error === 'invite' ? 'register.invalidInvite' : 'register.error') | translate }}
         </span>
       }
       <button app-button type="submit" class="w-100" [isLoading]="isRegistering()">
@@ -62,8 +62,8 @@ export class RegisterForm {
   readonly #fb = inject(NonNullableFormBuilder);
 
   readonly isRegistering = input(false);
-  readonly submitted = output<RegisterData>();
-  readonly error = input<'register' | null>(null);
+  readonly submitted = output<Omit<RegisterData, 'inviteCode'>>();
+  readonly error = input<'register' | 'invite' | null>(null);
 
   protected readonly errorKey = validationErrorKey;
   protected readonly form = this.#fb.group({
