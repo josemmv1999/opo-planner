@@ -111,6 +111,18 @@ La aplicación se abre en `http://localhost:4200`. Como los datos son simulados,
 | `npm run format`       | Formatea el código con Prettier        |
 | `npm run format:check` | Comprueba el formato sin modificar     |
 
+### Despliegue con Docker
+
+El `Dockerfile` compila el frontend y lo sirve desde la API de Express en un único contenedor. La base de datos, los archivos subidos y los backups diarios se guardan en `./data`.
+
+```bash
+mkdir -p data && sudo chown 1000:1000 data
+docker compose up -d --build
+curl localhost:3000/api/health
+```
+
+El puerto solo escucha en `127.0.0.1`; para acceder desde fuera se publica con un proxy inverso (por ejemplo, `tailscale serve --bg 3000`).
+
 ## Flujo de trabajo
 
 - Una rama por funcionalidad (`feat/...`) y merge mediante pull request.
