@@ -22,7 +22,9 @@ interface ProfileState {
   isRemovingOpposition: boolean;
   isChangingPassword: boolean;
   passwordFormKey: number;
-  error: 'loading' | 'adding' | 'removing' | 'password' | null;
+  isRevokingSessions: boolean;
+  hasRevokedSessions: boolean;
+  error: 'loading' | 'adding' | 'removing' | 'password' | 'revoking' | null;
 }
 
 export const ProfileStore = signalStore(
@@ -37,6 +39,8 @@ export const ProfileStore = signalStore(
     isRemovingOpposition: false,
     isChangingPassword: false,
     passwordFormKey: 0,
+    isRevokingSessions: false,
+    hasRevokedSessions: false,
     error: null,
   }),
   withComputed(
@@ -155,6 +159,21 @@ export const ProfileStore = signalStore(
                 },
                 error: () =>
                   patchState(store, { isChangingPassword: false, error: 'password' as const }),
+              }),
+            ),
+          ),
+        ),
+      ),
+      revokeSessions: rxMethod<void>(
+        pipe(
+          tap(() => patchState(store, { isRevokingSessions: true, error: null })),
+          switchMap(() =>
+            accountService.revokeSessions().pipe(
+              tapResponse({
+                next: () =>
+                  patchState(store, { isRevokingSessions: false, hasRevokedSessions: true }),
+                error: () =>
+                  patchState(store, { isRevokingSessions: false, error: 'revoking' as const }),
               }),
             ),
           ),

@@ -607,6 +607,8 @@
     "saved": "Hemos guardado tus datos.",
     "saveError": "No hemos podido guardar tus datos. Inténtalo de nuevo.",
     "session": "Sesión",
+    "logoutAll": "Cerrar sesión en todos los dispositivos",
+    "logoutAllError": "No hemos podido cerrar las sesiones. Inténtalo de nuevo.",
     "sessionText": "Cierra la sesión si usas un dispositivo compartido.",
     "oppositions": "Tus oposiciones",
     "oppositionsLoadError": "No hemos podido cargar tus oposiciones.",
