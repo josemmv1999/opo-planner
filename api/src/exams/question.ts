@@ -23,7 +23,7 @@ export interface QuestionRow {
   correct_option: number | null;
   is_voided: number;
   is_official: number;
-  review_status: 'approved' | 'pending';
+  review_status: 'approved' | 'pending' | 'rejected';
   explanation: string | null;
   source: string | null;
 }

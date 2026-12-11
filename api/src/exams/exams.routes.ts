@@ -11,7 +11,8 @@ const MIXED_EXAM = {
   minutes: 60,
   questionCount: 60,
 };
-const USABLE = 'is_reserve = 0 AND is_voided = 0 AND correct_option IS NOT NULL';
+const USABLE =
+  "is_reserve = 0 AND is_voided = 0 AND correct_option IS NOT NULL AND review_status = 'approved'";
 
 const toExamQuestion = ({ id, statement, options, correct_option, section }: QuestionRow) => ({
   id,
