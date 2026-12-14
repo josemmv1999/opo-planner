@@ -91,6 +91,12 @@ test('builds a mixed exam from all usable test questions', async () => {
         VALUES ('SUPUESTO I', 1, 'Caso', 'Supuesto', '["a","b","c","d"]', 0)`,
     )
     .run();
+  database
+    .prepare(
+      `INSERT INTO questions (topic_id, section, number, statement, options, correct_option, review_status)
+        VALUES (1, 'GENERADA', 0, 'Rechazada', '["a","b","c","d"]', 0, 'rejected')`,
+    )
+    .run();
   const exam = await (await request('/api/exams/mixed', { cookie })).json();
   assert.equal(exam.name, 'Batiburrillo');
   assert.equal(exam.questions.length, 2);

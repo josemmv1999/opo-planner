@@ -18,6 +18,12 @@ before(async () => {
   insert.run(null, 'Sin tema', 3, 0);
   database
     .prepare(
+      `INSERT INTO questions (topic_id, section, number, statement, options, correct_option, review_status)
+        VALUES (1, 'GENERADA', 0, 'Tema 1 rechazada', '["a","b","c","d"]', 0, 'rejected')`,
+    )
+    .run();
+  database
+    .prepare(
       `INSERT INTO questions (topic_id, section, number, case_text, statement, options, correct_option)
         VALUES (1, 'SUPUESTO I', 1, 'Caso', 'Tema 1 supuesto', '["a","b","c","d"]', 0)`,
     )
@@ -30,7 +36,7 @@ const statements = async (query: string): Promise<string[]> => {
   return questions.map(({ statement }: { statement: string }) => statement).sort();
 };
 
-test('returns usable test questions of the chosen topics, never case questions', async () => {
+test('returns usable test questions of the chosen topics, never case or rejected ones', async () => {
   assert.deepEqual(await statements('topicIds=1&count=10'), ['Tema 1 A', 'Tema 1 B']);
   assert.deepEqual(await statements('topicIds=1,2&count=10'), ['Tema 1 A', 'Tema 1 B', 'Tema 2']);
 });
