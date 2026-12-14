@@ -18,9 +18,13 @@ export class MaterialsService {
     return this.#http.get<TopicMaterial>(`${URL}/${materialId}`);
   }
 
-  uploadMaterial(topicId: number, file: File): Observable<TopicMaterial> {
+  uploadMaterial(
+    topicId: number,
+    file: File,
+    oppositionId: string | null = null,
+  ): Observable<TopicMaterial> {
     return this.#http.post<TopicMaterial>(`${ADMIN_URL}/file`, file, {
-      params: { topicId, name: file.name },
+      params: { topicId, name: file.name, ...(oppositionId && { oppositionId }) },
       headers: { 'Content-Type': file.type },
     });
   }

@@ -104,6 +104,20 @@
     "admin": "Admin"
   },
   "admin": {
+    "materials": {
+      "title": "Apuntes del curso",
+      "hint": "Los PDF que subas los verán todos los usuarios del curso, dentro del tema que elijas.",
+      "course": "Curso",
+      "chooseCourse": "Elige un curso",
+      "topic": "Tema",
+      "chooseTopic": "Elige un tema",
+      "shared": "Compartir también con los demás cursos que tengan este tema",
+      "files": "Ficheros PDF",
+      "upload": "Subir apuntes",
+      "uploaded": "Apuntes subidos.",
+      "loadError": "No se han podido cargar los temas del curso.",
+      "uploadError": "No se han podido subir todos los apuntes. Revisa el tema antes de repetir."
+    },
     "generated": {
       "title": "Importar preguntas generadas",
       "hint": "Sube los JSON del generador (puedes elegir varios). Las preguntas que ya estén en el banco se saltan, así que puedes volver a subir el mismo fichero cuando crezca.",

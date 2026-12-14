@@ -1,12 +1,15 @@
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { Router } from 'express';
-import { requireUser } from '../auth/require-user.ts';
+import { requireUser, type AuthenticatedResponse } from '../auth/require-user.ts';
+import { syllabusOppositionOf } from '../syllabus/syllabus-opposition.ts';
 import { toMaterial, type MaterialRow } from './material.ts';
 
 export const materialsRoutes = (database: DatabaseSync, uploadsDir: string): Router => {
+  const oppositionOf = syllabusOppositionOf(database);
   const listMaterials = database.prepare(
-    'SELECT * FROM topic_materials WHERE topic_id = ? ORDER BY id',
+    `SELECT * FROM topic_materials
+      WHERE topic_id = ? AND (opposition_id IS NULL OR opposition_id = ?) ORDER BY id`,
   );
   const findMaterial = database.prepare('SELECT * FROM topic_materials WHERE id = ?');
 
@@ -14,8 +17,11 @@ export const materialsRoutes = (database: DatabaseSync, uploadsDir: string): Rou
 
   return Router()
     .use(requireUser(database))
-    .get('/', (req, res) => {
-      const rows = listMaterials.all(Number(req.query['topicId'])) as unknown as MaterialRow[];
+    .get('/', (req, res: AuthenticatedResponse) => {
+      const rows = listMaterials.all(
+        Number(req.query['topicId']),
+        oppositionOf(res.locals.user.id),
+      ) as unknown as MaterialRow[];
       res.json(rows.map(toMaterial));
     })
     .get('/:id', (req, res) => {

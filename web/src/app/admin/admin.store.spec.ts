@@ -8,6 +8,7 @@ import { ExamService } from '../services/exam.service';
 import { SyllabusService } from '../services/syllabus.service';
 import { InviteService } from '../services/invite.service';
 import { AdminUserService } from '../services/admin-user.service';
+import { MaterialsService } from '../services/materials.service';
 import { AdminStore } from './admin.store';
 
 const QUESTIONNAIRE = `PRIMERA PARTE
@@ -38,6 +39,8 @@ const invite = (code: string): Invite => ({
 });
 const getInvites = vi.fn(() => of([invite('new'), invite('old')]));
 const revokeInvite = vi.fn(() => of(undefined));
+
+const uploadMaterial = vi.fn(() => of({}));
 
 const createPasswordReset = vi.fn(() => of({ token: 'token', expiresAt: '' }));
 
@@ -92,6 +95,7 @@ describe('AdminStore', () => {
           useValue: { getUsers: () => of([]), createPasswordReset },
         },
         { provide: SyllabusService, useValue: { getBlocks: () => of([]) } },
+        { provide: MaterialsService, useValue: { uploadMaterial } },
         { provide: NotificationService, useValue: { success: vi.fn() } },
         { provide: READ_PDF_TEXT, useValue: (file: File) => file.text() },
       ],
@@ -178,5 +182,12 @@ describe('AdminStore', () => {
     expect(createPasswordReset).toHaveBeenCalledWith(7);
     expect(store.passwordReset()).toEqual({ userId: 7, token: 'token', expiresAt: '' });
     expect(store.creatingResetUserId()).toBeNull();
+  });
+
+  it('uploads every file to the chosen topic and course', () => {
+    const files = [pdf('a'), pdf('b')];
+    store.uploadCourseMaterials({ topicId: 3, oppositionId: 'age-c1', files });
+    expect(uploadMaterial.mock.calls).toEqual(files.map((file) => [3, file, 'age-c1']));
+    expect(store.isUploadingMaterials()).toBe(false);
   });
 });
