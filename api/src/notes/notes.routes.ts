@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import express, { Router } from 'express';
 import { requireUser, type AuthenticatedResponse } from '../auth/require-user.ts';
+import { syllabusOppositionOf } from '../syllabus/syllabus-opposition.ts';
 
 const PREVIEW_LENGTH = 220;
 const MAX_FILE_SIZE = '100mb';
@@ -70,7 +71,11 @@ export const notesRoutes = (database: DatabaseSync, uploadsDir: string): Router 
   const listNoteTitles = database.prepare(
     'SELECT topic_id, title, kind FROM notes WHERE user_id = ?',
   );
-  const listMaterialTitles = database.prepare('SELECT topic_id, title FROM topic_materials');
+  const oppositionOf = syllabusOppositionOf(database);
+  const listMaterialTitles = database.prepare(
+    `SELECT topic_id, title FROM topic_materials
+      WHERE opposition_id IS NULL OR opposition_id = ?`,
+  );
   const findNote = database.prepare('SELECT * FROM notes WHERE id = ? AND user_id = ?');
   const insertNote = database.prepare(
     `INSERT INTO notes (user_id, topic_id, title, kind, content, file_name, mime_type, updated_at)
@@ -85,7 +90,7 @@ export const notesRoutes = (database: DatabaseSync, uploadsDir: string): Router 
   const countNotes = (userId: number) => {
     const own = listNoteTitles.all(userId) as unknown as (TitleRow & { kind: string })[];
     const ownPdfs = new Set(own.filter(({ kind }) => kind === 'pdf').map(toTitleKey));
-    const shared = (listMaterialTitles.all() as unknown as TitleRow[]).filter(
+    const shared = (listMaterialTitles.all(oppositionOf(userId)) as unknown as TitleRow[]).filter(
       (material) => !ownPdfs.has(toTitleKey(material)),
     );
     const counts: Record<number, number> = {};

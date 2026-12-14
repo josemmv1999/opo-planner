@@ -72,3 +72,29 @@ test('deletes a material and its file', async () => {
     404,
   );
 });
+
+test('limits a material to the chosen course', async () => {
+  const uploadTo = (oppositionId: string, topicId: number) =>
+    request(
+      `/api/admin/materials/file?topicId=${topicId}&name=a.pdf&oppositionId=${oppositionId}`,
+      {
+        method: 'POST',
+        cookie: admin,
+        body: Buffer.from('%PDF'),
+        headers: { 'Content-Type': 'application/pdf' },
+      },
+    );
+  const idsOf = async (topicId: number) => {
+    const list = await (
+      await request(`/api/materials?topicId=${topicId}`, { cookie: user })
+    ).json();
+    return list.map(({ id }: { id: number }) => id);
+  };
+
+  const hidden = await (await uploadTo('ayto-fuengirola-c1', 1)).json();
+  const shown = await (await uploadTo('age-c1', 1)).json();
+
+  assert.deepEqual(await idsOf(1), [shown.id]);
+  assert.ok(!(await idsOf(1)).includes(hidden.id));
+  assert.equal((await uploadTo('unknown', 1)).status, 400);
+});

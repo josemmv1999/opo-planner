@@ -5,6 +5,7 @@ export interface MaterialRow {
   file_name: string;
   mime_type: string;
   uploaded_at: string;
+  opposition_id: string | null;
 }
 
 export const toMaterial = (row: MaterialRow) => ({

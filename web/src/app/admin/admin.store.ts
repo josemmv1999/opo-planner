@@ -2,7 +2,7 @@ import { computed, inject } from '@angular/core';
 import { tapResponse } from '@ngrx/operators';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
-import { filter, forkJoin, from, map, pipe, switchMap, tap } from 'rxjs';
+import { concatMap, filter, forkJoin, from, map, pipe, switchMap, tap, toArray } from 'rxjs';
 import {
   ExamImportFiles,
   GeneratedImportResult,
@@ -18,7 +18,12 @@ import { InviteService } from '../services/invite.service';
 import { AdminUserService } from '../services/admin-user.service';
 import { AdminUser, PasswordResetLink } from '../../common/models/admin-user.model';
 import { Invite } from '../../common/models/invite.model';
-import { SyllabusBlock } from '../../common/models/syllabus.model';
+import {
+  CourseBlock,
+  CourseMaterialUpload,
+  SyllabusBlock,
+} from '../../common/models/syllabus.model';
+import { MaterialsService } from '../services/materials.service';
 
 interface AdminState {
   examName: string;
@@ -41,7 +46,11 @@ interface AdminState {
   isLoadingUsers: boolean;
   creatingResetUserId: number | null;
   passwordReset: (PasswordResetLink & { userId: number }) | null;
+  courseBlocks: CourseBlock[];
+  isUploadingMaterials: boolean;
   error:
+    | 'loadingCourseBlocks'
+    | 'uploadingMaterials'
     | 'loadingUsers'
     | 'creatingReset'
     | 'reading'
@@ -77,6 +86,8 @@ export const AdminStore = signalStore(
     isLoadingUsers: false,
     creatingResetUserId: null,
     passwordReset: null,
+    courseBlocks: [],
+    isUploadingMaterials: false,
     error: null,
   }),
   withComputed(({ parsedExam, importedExams, examToDeleteId }) => ({
@@ -100,6 +111,7 @@ export const AdminStore = signalStore(
       inviteService = inject(InviteService),
       adminUserService = inject(AdminUserService),
       notificationService = inject(NotificationService),
+      materialsService = inject(MaterialsService),
       readPdfText = inject(READ_PDF_TEXT),
     ) => ({
       read: rxMethod<ExamImportFiles & { name: string }>(
@@ -294,6 +306,38 @@ export const AdminStore = signalStore(
                   }),
                 error: () =>
                   patchState(store, { creatingResetUserId: null, error: 'creatingReset' }),
+              }),
+            ),
+          ),
+        ),
+      ),
+      loadCourseBlocks: rxMethod<string>(
+        pipe(
+          tap(() => patchState(store, { courseBlocks: [], error: null })),
+          switchMap((oppositionId) =>
+            syllabusService.getCourseBlocks(oppositionId).pipe(
+              tapResponse({
+                next: (courseBlocks) => patchState(store, { courseBlocks }),
+                error: () => patchState(store, { error: 'loadingCourseBlocks' }),
+              }),
+            ),
+          ),
+        ),
+      ),
+      uploadCourseMaterials: rxMethod<CourseMaterialUpload>(
+        pipe(
+          tap(() => patchState(store, { isUploadingMaterials: true, error: null })),
+          concatMap(({ topicId, oppositionId, files }) =>
+            from(files).pipe(
+              concatMap((file) => materialsService.uploadMaterial(topicId, file, oppositionId)),
+              toArray(),
+              tapResponse({
+                next: () => {
+                  patchState(store, { isUploadingMaterials: false });
+                  notificationService.success('admin.materials.uploaded');
+                },
+                error: () =>
+                  patchState(store, { isUploadingMaterials: false, error: 'uploadingMaterials' }),
               }),
             ),
           ),

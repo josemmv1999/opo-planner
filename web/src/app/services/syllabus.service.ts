@@ -1,7 +1,12 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, forkJoin, map, switchMap } from 'rxjs';
-import { SyllabusBlock, SyllabusTopicDetail, TopicLaw } from '../../common/models/syllabus.model';
+import {
+  CourseBlock,
+  SyllabusBlock,
+  SyllabusTopicDetail,
+  TopicLaw,
+} from '../../common/models/syllabus.model';
 import { NotesService } from './notes.service';
 
 const CONSTITUTION = 'BOE-A-1978-31229';
@@ -39,13 +44,6 @@ const TOPIC_LAWS: Record<number, TopicLaw[]> = {
   28: [employeeStatute('Título VII')],
 };
 
-interface ApiSyllabusBlock {
-  id: number;
-  label: string;
-  name: string;
-  topics: { id: number; number: number; name: string }[];
-}
-
 const STUDIED_URL = '/api/studied-topics';
 
 export const withStudied = (blocks: SyllabusBlock[], studiedIds: number[]): SyllabusBlock[] => {
@@ -63,7 +61,7 @@ export class SyllabusService {
 
   getBlocks(): Observable<SyllabusBlock[]> {
     return forkJoin([
-      this.#http.get<ApiSyllabusBlock[]>('/api/syllabus'),
+      this.#http.get<CourseBlock[]>('/api/syllabus'),
       this.#notesService.countByTopic(),
       this.#http.get<number[]>(STUDIED_URL),
     ]).pipe(
@@ -88,6 +86,10 @@ export class SyllabusService {
         ),
       ),
     );
+  }
+
+  getCourseBlocks(oppositionId: string): Observable<CourseBlock[]> {
+    return this.#http.get<CourseBlock[]>('/api/syllabus', { params: { oppositionId } });
   }
 
   getTopic(topicId: number): Observable<SyllabusTopicDetail> {

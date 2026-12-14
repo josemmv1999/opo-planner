@@ -182,3 +182,16 @@ export interface SyllabusTopicDetail {
   previousTopic: TopicLink | null;
   nextTopic: TopicLink | null;
 }
+
+export interface CourseBlock {
+  id: number;
+  label: string;
+  name: string;
+  topics: { id: number; number: number; name: string }[];
+}
+
+export interface CourseMaterialUpload {
+  topicId: number;
+  oppositionId: string | null;
+  files: File[];
+}

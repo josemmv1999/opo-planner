@@ -202,6 +202,7 @@ const MIGRATIONS = [
     expires_at TEXT NOT NULL,
     used_at TEXT
   )`,
+  `ALTER TABLE topic_materials ADD COLUMN opposition_id TEXT`,
 ];
 
 const migrate = (database: DatabaseSync): void => {

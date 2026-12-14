@@ -14,8 +14,11 @@ const PDF = 'application/pdf';
 export const adminMaterialsRoutes = (database: DatabaseSync, uploadsDir: string): Router => {
   mkdirSync(uploadsDir, { recursive: true });
   const insertMaterial = database.prepare(
-    `INSERT INTO topic_materials (topic_id, title, file_name, mime_type, uploaded_at)
-      VALUES (?, ?, ?, ?, ?) RETURNING *`,
+    `INSERT INTO topic_materials (topic_id, title, file_name, mime_type, uploaded_at, opposition_id)
+      VALUES (?, ?, ?, ?, ?, ?) RETURNING *`,
+  );
+  const findCourseTopic = database.prepare(
+    'SELECT 1 FROM opposition_topics WHERE opposition_id = ? AND topic_id = ?',
   );
   const findMaterial = database.prepare('SELECT * FROM topic_materials WHERE id = ?');
   const deleteMaterial = database.prepare('DELETE FROM topic_materials WHERE id = ?');
@@ -25,8 +28,10 @@ export const adminMaterialsRoutes = (database: DatabaseSync, uploadsDir: string)
     .post('/file', express.raw({ type: () => true, limit: MAX_FILE_SIZE }), async (req, res) => {
       const topicId = Number(req.query['topicId']);
       const name = String(req.query['name'] ?? '');
+      const oppositionId = req.query['oppositionId'] ? String(req.query['oppositionId']) : null;
       if (
         !Number.isInteger(topicId) ||
+        (oppositionId && !findCourseTopic.get(oppositionId, topicId)) ||
         !name ||
         req.get('Content-Type') !== PDF ||
         !Buffer.isBuffer(req.body)
@@ -41,6 +46,7 @@ export const adminMaterialsRoutes = (database: DatabaseSync, uploadsDir: string)
           fileName,
           PDF,
           new Date().toISOString().slice(0, 10),
+          oppositionId,
         ) as unknown as MaterialRow;
         res.status(201).json(toMaterial(row));
       } catch {

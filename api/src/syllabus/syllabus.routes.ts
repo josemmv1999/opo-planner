@@ -33,8 +33,9 @@ export const syllabusRoutes = (database: DatabaseSync): Router => {
 
   return Router()
     .use(requireUser(database))
-    .get('/', (_req, res: AuthenticatedResponse) => {
-      const oppositionId = oppositionOf(res.locals.user.id);
+    .get('/', (req, res: AuthenticatedResponse) => {
+      const requested = res.locals.user.is_admin ? req.query['oppositionId'] : undefined;
+      const oppositionId = requested ? String(requested) : oppositionOf(res.locals.user.id);
       const topics = listTopics.all(oppositionId) as unknown as TopicRow[];
       const blocks = (listBlocks.all(oppositionId) as unknown as BlockRow[]).map(
         ({ id, label, name }) => ({

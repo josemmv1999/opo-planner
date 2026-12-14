@@ -6,6 +6,7 @@ import { CopyLink } from '../../common/components/copy-link/copy-link';
 import { Icon } from '../../common/components/icon/icon';
 import { Modal } from '../../common/components/modal/modal';
 import { AdminStore } from './admin.store';
+import { CourseMaterialForm } from './course-material-form/course-material-form';
 import { InviteList } from './invite-list/invite-list';
 import { UserList } from './user-list/user-list';
 import { ExamImportForm } from './exam-import-form/exam-import-form';
@@ -20,6 +21,7 @@ import { ImportedExamList } from './imported-exam-list/imported-exam-list';
     Icon,
     Modal,
     ConfirmContent,
+    CourseMaterialForm,
     ExamImportForm,
     ExamImportReview,
     GeneratedImportForm,
@@ -37,6 +39,27 @@ import { ImportedExamList } from './imported-exam-list/imported-exam-list';
           <app-icon class="me-2" name="settings" />{{ 'admin.badge' | translate }}
         </span>
         <p class="mb-0">{{ 'admin.intro' | translate }}</p>
+      </div>
+    </section>
+
+    <section class="card card--yellow">
+      <div class="card-body d-flex flex-column gap-3">
+        <h2 class="h5 mb-0">{{ 'admin.materials.title' | translate }}</h2>
+        <p class="text-body-secondary mb-0">{{ 'admin.materials.hint' | translate }}</p>
+        <app-course-material-form
+          [blocks]="store.courseBlocks()"
+          [isUploading]="store.isUploadingMaterials()"
+          (courseChanged)="store.loadCourseBlocks($event)"
+          (submitted)="store.uploadCourseMaterials($event)" />
+        @if (store.error() === 'loadingCourseBlocks') {
+          <p class="alert alert-danger mb-0" role="alert">
+            {{ 'admin.materials.loadError' | translate }}
+          </p>
+        } @else if (store.error() === 'uploadingMaterials') {
+          <p class="alert alert-danger mb-0" role="alert">
+            {{ 'admin.materials.uploadError' | translate }}
+          </p>
+        }
       </div>
     </section>
 
